@@ -181,6 +181,27 @@ def solve_timetable(
             model.Add(sum(block_starts.values()) == num_blocks)
             req_vars.append({"type": "practical", "req": req, "vars": block_starts, "dur": dur})
 
+            # Handle remainder periods (e.g. Hours=3, Breakup=2, 2nd Breakup=1 -> 1x2P + 1x1P)
+            remainder = wp % dur
+            if remainder > 0:
+                rem_vars = {}
+                for d in range(D):
+                    for p in range(P):
+                        if any(isinstance(v, int) and v == 1 for v in sec_occ.get((sid, d, p), [])):
+                            continue
+                        if any(isinstance(v, int) and v == 1 for v in fac_occ.get((fid, d, p), []) for fid in fac_ids):
+                            continue
+                        rv = model.NewBoolVar(f"rem_{req_id}_{d}_{p}")
+                        rem_vars[(d, p)] = rv
+                        add_occ(sec_occ, (sid, d, p), rv)
+                        for fid in fac_ids:
+                            add_occ(fac_occ, (fid, d, p), rv)
+                            add_occ(fac_indep_occ, (fid, d, p), rv)
+                        if room_id:
+                            add_occ(room_occ, (room_id, d, p), rv)
+                model.Add(sum(rem_vars.values()) == remainder)
+                req_vars.append({"type": "regular", "req": req, "mand_vars": rem_vars, "add_vars": {}})
+
         else:
             mand_vars = {}
             add_vars = {}
