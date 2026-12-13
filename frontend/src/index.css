@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #FFFCF4;
+    color: #252D32;
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: "Manrope", sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.dark body,
+.dark {
+  background-color: #181C1F;
+  color: #F4F1EA;
+}
