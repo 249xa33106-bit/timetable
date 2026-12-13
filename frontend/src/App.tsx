@@ -2,19 +2,15 @@ import React, { useEffect, useState } from "react";
 import { Moon, Sun, CalendarClock } from "lucide-react";
 import { api } from "./api";
 import { AcademicYear, Section, Faculty, Subject, Room, TimetableVersion } from "./types";
-import { OverviewModule } from "./components/OverviewModule";
-import { AcademicSetupModule } from "./components/AcademicSetupModule";
-import { FacultyModule } from "./components/FacultyModule";
-import { ResourcesModule } from "./components/ResourcesModule";
-import { SchedulingModule } from "./components/SchedulingModule";
-import { TimetablesModule } from "./components/TimetablesModule";
-import { PublishModule } from "./components/PublishModule";
-import { ExcelImportCard } from "./components/ExcelImportCard";
+import { WorkspaceView } from "./components/WorkspaceView";
+import { AcademicDataView } from "./components/AcademicDataView";
+import { RulesView } from "./components/RulesView";
+import { TimetablesView } from "./components/TimetablesView";
 
-const NAV_TABS = ["Overview", "Academic Data", "Scheduling Rules", "Generate", "Timetables"] as const;
+const NAV_TABS = ["Workspace", "Academic Data", "Rules", "Timetables"] as const;
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<string>("Overview");
+  const [activeTab, setActiveTab] = useState<string>("Workspace");
   const [darkMode, setDarkMode] = useState(false);
 
   const [institution, setInstitution] = useState<any>(null);
@@ -22,8 +18,6 @@ export function App() {
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
 
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [branches, setBranches] = useState<any[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -38,11 +32,9 @@ export function App() {
     setLoading(true);
     setApiError("");
     try {
-      const [instRes, yearsRes, deptsRes, brRes, roomsRes, subjRes, facRes] = await Promise.all([
+      const [instRes, yearsRes, roomsRes, subjRes, facRes] = await Promise.all([
         api.getInstitution(),
         api.getAcademicYears(),
-        api.getDepartments(),
-        api.getBranches(),
         api.getRooms(),
         api.getSubjects(),
         api.getFaculty(),
@@ -50,8 +42,6 @@ export function App() {
       setInstitution(instRes.institution);
       setPeriodTemplate(instRes.period_template);
       setAcademicYears(yearsRes);
-      setDepartments(deptsRes);
-      setBranches(brRes);
       setRooms(roomsRes);
       setSubjects(subjRes);
       setFaculty(facRes);
@@ -98,28 +88,27 @@ export function App() {
   };
 
   return (
-    <div className={`min-h-screen ${darkMode ? "bg-[#181C1F] text-[#F4F1EA]" : "bg-[#FFFCF4] text-[#252D32]"}`}>
-      {/* Top Horizontal Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-[#DDD9CC]">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-md bg-[#FFEEB4] border border-[#DDD9CC] flex items-center justify-center">
-              <CalendarClock className="w-4 h-4 text-[#F37421]" />
+            <div className="w-8 h-8 rounded-md bg-[var(--brand-yellow)] border border-[var(--border-subtle)] flex items-center justify-center">
+              <CalendarClock className="w-4 h-4 text-[var(--brand-orange)]" />
             </div>
-            <div>
-              <span className="font-heading font-extrabold text-base tracking-tight text-[#252D32]">CHRONORA</span>
-            </div>
+            <span className="font-heading font-extrabold text-base tracking-tight text-[var(--text-primary)]">
+              CHRONORA
+            </span>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1">
             {NAV_TABS.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === tab
-                    ? "bg-[#FFEEB4] text-[#252D32] border border-[#DDD9CC]"
-                    : "text-[#626C73] hover:text-[#252D32] hover:bg-[#FFFCF4]"
+                    ? "bg-[var(--brand-yellow)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
                 }`}
               >
                 {tab}
@@ -128,11 +117,10 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {/* Permanent Academic Year & Semester Selector */}
             <select
               value={activeSessionId || ""}
               onChange={(e) => handleSessionChange(Number(e.target.value))}
-              className="px-2.5 py-1.5 text-xs font-semibold border border-[#DDD9CC] rounded-md bg-[#FFFCF4] text-[#252D32]"
+              className="px-2.5 py-1.5 text-xs font-semibold border border-[var(--border-subtle)] rounded-md bg-[var(--bg-elevated)] text-[var(--text-primary)]"
             >
               {academicYears.map((ay) =>
                 ay.sessions.map((s) => (
@@ -146,21 +134,20 @@ export function App() {
             <button
               onClick={() => setDarkMode(!darkMode)}
               title="Toggle Theme"
-              className="p-1.5 rounded-md border border-[#DDD9CC] bg-[#FFFCF4] text-[#626C73] hover:text-[#252D32] cursor-pointer"
+              className="p-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile/Tablet Horizontal Nav */}
-        <div className="lg:hidden border-t border-[#DDD9CC] px-4 py-1.5 flex overflow-x-auto gap-1">
+        <div className="md:hidden border-t border-[var(--border-subtle)] px-4 py-1.5 flex overflow-x-auto gap-1">
           {NAV_TABS.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1 rounded text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                activeTab === tab ? "bg-[#FFEEB4] text-[#252D32]" : "text-[#626C73]"
+              className={`px-3 py-1 rounded text-xs font-bold whitespace-nowrap cursor-pointer ${
+                activeTab === tab ? "bg-[var(--brand-yellow)] text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
               }`}
             >
               {tab}
@@ -169,68 +156,27 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 py-6">
         {apiError && (
           <div className="mb-4 bg-[#B83D3D]/10 border border-[#B83D3D]/40 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#B83D3D]">
-            <div>
-              <span className="font-bold">Backend Connection Error:</span> {apiError} (Ensure the FastAPI backend is running on port 8000.)
-            </div>
-            <button
-              onClick={() => loadAll()}
-              className="px-3 py-1 rounded bg-[#B83D3D] text-white font-semibold cursor-pointer"
-            >
-              Retry Connection
+            <span><span className="font-bold">Connection Error:</span> {apiError}</span>
+            <button onClick={() => loadAll()} className="px-3 py-1 rounded bg-[#B83D3D] text-white font-semibold cursor-pointer">
+              Retry
             </button>
           </div>
         )}
         {loading && !institution && (
-          <div className="mb-4 text-xs text-[#626C73]">Loading institutional workspace...</div>
+          <div className="mb-4 text-xs text-[var(--text-secondary)]">Loading institutional workspace...</div>
         )}
-        {activeTab === "Overview" && (
-          <OverviewModule
-            institution={institution}
+
+        {activeTab === "Workspace" && (
+          <WorkspaceView
+            activeSessionId={activeSessionId}
             sectionsCount={sections.length}
             facultyCount={faculty.length}
-            roomsCount={rooms.length}
             subjectsCount={subjects.length}
             latestVersion={versions[0] || null}
             onNavigate={setActiveTab}
-          />
-        )}
-        {activeTab === "Academic Data" && (
-          <div className="space-y-6">
-            <ExcelImportCard
-              activeSessionId={activeSessionId}
-              onImportedAndGenerated={(vid) => {
-                setSelectedVersionId(vid);
-                loadAll();
-                setActiveTab("Timetables");
-              }}
-              onRefresh={() => loadAll()}
-            />
-            <AcademicSetupModule
-              academicYears={academicYears}
-              activeSessionId={activeSessionId}
-              periodTemplate={periodTemplate}
-              departments={departments}
-              branches={branches}
-              sections={sections}
-              subjects={subjects}
-              onRefresh={() => loadAll()}
-            />
-            <FacultyModule faculty={faculty} activeSessionId={activeSessionId} onRefresh={() => loadAll()} />
-            <ResourcesModule rooms={rooms} onRefresh={() => loadAll()} />
-          </div>
-        )}
-        {activeTab === "Scheduling Rules" && (
-          <SchedulingModule
-            activeSessionId={activeSessionId}
-            sections={sections}
-            faculty={faculty}
-            rooms={rooms}
-            globalBlocks={globalBlocks}
-            periodTemplate={periodTemplate}
             onGenerated={(vid) => {
               setSelectedVersionId(vid);
               loadAll();
@@ -239,50 +185,34 @@ export function App() {
             onRefresh={() => loadAll()}
           />
         )}
-        {activeTab === "Generate" && (
-          <div className="space-y-6">
-            <SchedulingModule
-              activeSessionId={activeSessionId}
-              sections={sections}
-              faculty={faculty}
-              rooms={rooms}
-              globalBlocks={globalBlocks}
-              periodTemplate={periodTemplate}
-              onGenerated={(vid) => {
-                setSelectedVersionId(vid);
-                loadAll();
-                setActiveTab("Timetables");
-              }}
-              onRefresh={() => loadAll()}
-            />
-            <PublishModule
-              versions={versions}
-              selectedVersionId={selectedVersionId}
-              sections={sections}
-              onRefresh={() => loadAll()}
-            />
-          </div>
+
+        {activeTab === "Academic Data" && (
+          <AcademicDataView sections={sections} subjects={subjects} faculty={faculty} rooms={rooms} />
         )}
+
+        {activeTab === "Rules" && (
+          <RulesView
+            activeSessionId={activeSessionId}
+            sections={sections}
+            globalBlocks={globalBlocks}
+            periodTemplate={periodTemplate}
+            onRefresh={() => loadAll()}
+          />
+        )}
+
         {activeTab === "Timetables" && (
-          <div className="space-y-6">
-            <TimetablesModule
-              versions={versions}
-              selectedVersionId={selectedVersionId}
-              onSelectVersion={setSelectedVersionId}
-              sections={sections}
-              faculty={faculty}
-              subjects={subjects}
-              rooms={rooms}
-              periodTemplate={periodTemplate}
-              onRefresh={() => loadAll()}
-            />
-            <PublishModule
-              versions={versions}
-              selectedVersionId={selectedVersionId}
-              sections={sections}
-              onRefresh={() => loadAll()}
-            />
-          </div>
+          <TimetablesView
+            versions={versions}
+            selectedVersionId={selectedVersionId}
+            onSelectVersion={setSelectedVersionId}
+            sections={sections}
+            faculty={faculty}
+            subjects={subjects}
+            rooms={rooms}
+            periodTemplate={periodTemplate}
+            onNavigate={setActiveTab}
+            onRefresh={() => loadAll()}
+          />
         )}
       </main>
     </div>
