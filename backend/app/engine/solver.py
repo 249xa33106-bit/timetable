@@ -263,7 +263,9 @@ def solve_timetable(
                     v1 = fac_indep_occ.get((fid, d, p), [])
                     v2 = fac_indep_occ.get((fid, d, p + 1), [])
                     if v1 and v2:
-                        model.Add(sum(v1) + sum(v2) <= 1)
+                        # Deduplicate so a multi-period practical block is not constrained against itself
+                        unique_vars = list({id(v): v for v in (v1 + v2)}.values())
+                        model.Add(sum(unique_vars) <= 1)
 
         # HC09: Respect maximum faculty daily & weekly workload
         max_daily = fobj.get("max_daily_periods", 4)
