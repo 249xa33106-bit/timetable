@@ -784,6 +784,18 @@ def confirm_excel_import(session_id: int, payload: Dict[str, Any], db: Session =
                 Section.academic_session_id == session_id,
                 ~Section.name.in_(imported_sec_names),
             ).delete(synchronize_session=False)
+        imported_fac_codes = {f["employee_id"] for f in payload.get("faculty", [])}
+        if imported_fac_codes:
+            db.query(Faculty).filter(
+                Faculty.institution_id == inst_id,
+                ~Faculty.employee_id.in_(imported_fac_codes),
+            ).delete(synchronize_session=False)
+        imported_subj_codes = {s["code"] for s in payload.get("subjects", [])}
+        if imported_subj_codes:
+            db.query(Subject).filter(
+                Subject.institution_id == inst_id,
+                ~Subject.code.in_(imported_subj_codes),
+            ).delete(synchronize_session=False)
         db.flush()
 
     # Upsert Branches & Sections
