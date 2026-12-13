@@ -244,16 +244,16 @@ def seed_initial_data(db: Session):
             block_duration=bdur,
         ))
 
-    # Default ITCA Global Block: Monday P1-P4 & Tuesday P1-P4 for CSM-A, CSM-B, CSE-A
+    # Default ITCA Global Block: Monday P3-P6 & Tuesday P3-P6 (strictly after P2)
     itca_slots = [
-        {"day": "Monday", "period_code": "P1"},
-        {"day": "Monday", "period_code": "P2"},
         {"day": "Monday", "period_code": "P3"},
         {"day": "Monday", "period_code": "P4"},
-        {"day": "Tuesday", "period_code": "P1"},
-        {"day": "Tuesday", "period_code": "P2"},
+        {"day": "Monday", "period_code": "P5"},
+        {"day": "Monday", "period_code": "P6"},
         {"day": "Tuesday", "period_code": "P3"},
         {"day": "Tuesday", "period_code": "P4"},
+        {"day": "Tuesday", "period_code": "P5"},
+        {"day": "Tuesday", "period_code": "P6"},
     ]
     db.add(GlobalBlock(
         academic_session_id=odd_session.id,
