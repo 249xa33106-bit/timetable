@@ -140,13 +140,13 @@ def seed_initial_data(db: Session):
 
     # Faculty
     faculty_data = [
-        ("FAC001", "Dr. S. Srinivasulu", "SSA", "CSM", 4, 18),
-        ("FAC002", "Prof. G. Anitha", "GAA", "CSM", 4, 18),
-        ("FAC003", "Prof. M. Mallikarjuna", "MMA", "CSE", 4, 18),
-        ("FAC004", "Prof. J. Haribabu", "JHB", "CSE", 4, 18),
-        ("FAC005", "Dr. K. Prasad", "KPR", "CSM", 4, 18),
-        ("FAC006", "Prof. N. Lakshmi", "NLK", "CSE", 4, 18),
-        ("FAC007", "Prof. R. Venkatesh", "RVK", "ECE", 4, 18),
+        ("FAC001", "Dr. S. Srinivasulu", "SSA", "CSM", 5, 18),
+        ("FAC002", "Prof. G. Anitha", "GAA", "CSM", 5, 18),
+        ("FAC003", "Prof. M. Mallikarjuna", "MMA", "CSE", 5, 18),
+        ("FAC004", "Prof. J. Haribabu", "JHB", "CSE", 5, 18),
+        ("FAC005", "Dr. K. Prasad", "KPR", "CSM", 5, 18),
+        ("FAC006", "Prof. N. Lakshmi", "NLK", "CSE", 5, 18),
+        ("FAC007", "Prof. R. Venkatesh", "RVK", "ECE", 5, 18),
         ("FAC008", "ITCA Trainer Team", "ITCA", "CSE", 6, 24),
     ]
     fac_map = {}
