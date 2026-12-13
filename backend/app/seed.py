@@ -14,7 +14,6 @@ DEFAULT_GPREC_PERIODS = [
     {"code": "LUNCH", "label": "Lunch Break", "start_time": "13:00", "end_time": "14:00", "is_break": True, "order_index": 6},
     {"code": "P5", "label": "Period 5", "start_time": "14:00", "end_time": "15:00", "is_break": False, "order_index": 7},
     {"code": "P6", "label": "Period 6", "start_time": "15:00", "end_time": "15:50", "is_break": False, "order_index": 8},
-    {"code": "P7", "label": "Period 7", "start_time": "15:50", "end_time": "17:00", "is_break": False, "order_index": 9},
 ]
 
 DEFAULT_WORKING_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
