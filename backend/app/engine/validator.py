@@ -62,7 +62,7 @@ def validate_schedule(
             cur_p = teaching_periods[p_start + off]["code"]
             for fid in ev.get("faculty_ids", []):
                 fac_slots.setdefault((fid, day, cur_p), []).append(ev)
-                if off == 0 or off == span - 1:
+                if ev.get("category") != "itca" and (off == 0 or off == span - 1):
                     fac_indep_slots[(fid, day, p_start + off)] = idx
             for sid in ev.get("section_ids", []):
                 sec_slots.setdefault((sid, day, cur_p), []).append(ev)
