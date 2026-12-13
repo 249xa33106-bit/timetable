@@ -9,8 +9,9 @@ import { ResourcesModule } from "./components/ResourcesModule";
 import { SchedulingModule } from "./components/SchedulingModule";
 import { TimetablesModule } from "./components/TimetablesModule";
 import { PublishModule } from "./components/PublishModule";
+import { ExcelImportCard } from "./components/ExcelImportCard";
 
-const NAV_TABS = ["Overview", "Academic Setup", "Faculty", "Resources", "Scheduling", "Timetables", "Publish"] as const;
+const NAV_TABS = ["Overview", "Academic Data", "Scheduling Rules", "Generate", "Timetables"] as const;
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>("Overview");
@@ -197,23 +198,32 @@ export function App() {
             onNavigate={setActiveTab}
           />
         )}
-        {activeTab === "Academic Setup" && (
-          <AcademicSetupModule
-            academicYears={academicYears}
-            activeSessionId={activeSessionId}
-            periodTemplate={periodTemplate}
-            departments={departments}
-            branches={branches}
-            sections={sections}
-            subjects={subjects}
-            onRefresh={() => loadAll()}
-          />
+        {activeTab === "Academic Data" && (
+          <div className="space-y-6">
+            <ExcelImportCard
+              activeSessionId={activeSessionId}
+              onImportedAndGenerated={(vid) => {
+                setSelectedVersionId(vid);
+                loadAll();
+                setActiveTab("Timetables");
+              }}
+              onRefresh={() => loadAll()}
+            />
+            <AcademicSetupModule
+              academicYears={academicYears}
+              activeSessionId={activeSessionId}
+              periodTemplate={periodTemplate}
+              departments={departments}
+              branches={branches}
+              sections={sections}
+              subjects={subjects}
+              onRefresh={() => loadAll()}
+            />
+            <FacultyModule faculty={faculty} activeSessionId={activeSessionId} onRefresh={() => loadAll()} />
+            <ResourcesModule rooms={rooms} onRefresh={() => loadAll()} />
+          </div>
         )}
-        {activeTab === "Faculty" && (
-          <FacultyModule faculty={faculty} activeSessionId={activeSessionId} onRefresh={() => loadAll()} />
-        )}
-        {activeTab === "Resources" && <ResourcesModule rooms={rooms} onRefresh={() => loadAll()} />}
-        {activeTab === "Scheduling" && (
+        {activeTab === "Scheduling Rules" && (
           <SchedulingModule
             activeSessionId={activeSessionId}
             sections={sections}
@@ -229,26 +239,50 @@ export function App() {
             onRefresh={() => loadAll()}
           />
         )}
-        {activeTab === "Timetables" && (
-          <TimetablesModule
-            versions={versions}
-            selectedVersionId={selectedVersionId}
-            onSelectVersion={setSelectedVersionId}
-            sections={sections}
-            faculty={faculty}
-            subjects={subjects}
-            rooms={rooms}
-            periodTemplate={periodTemplate}
-            onRefresh={() => loadAll()}
-          />
+        {activeTab === "Generate" && (
+          <div className="space-y-6">
+            <SchedulingModule
+              activeSessionId={activeSessionId}
+              sections={sections}
+              faculty={faculty}
+              rooms={rooms}
+              globalBlocks={globalBlocks}
+              periodTemplate={periodTemplate}
+              onGenerated={(vid) => {
+                setSelectedVersionId(vid);
+                loadAll();
+                setActiveTab("Timetables");
+              }}
+              onRefresh={() => loadAll()}
+            />
+            <PublishModule
+              versions={versions}
+              selectedVersionId={selectedVersionId}
+              sections={sections}
+              onRefresh={() => loadAll()}
+            />
+          </div>
         )}
-        {activeTab === "Publish" && (
-          <PublishModule
-            versions={versions}
-            selectedVersionId={selectedVersionId}
-            sections={sections}
-            onRefresh={() => loadAll()}
-          />
+        {activeTab === "Timetables" && (
+          <div className="space-y-6">
+            <TimetablesModule
+              versions={versions}
+              selectedVersionId={selectedVersionId}
+              onSelectVersion={setSelectedVersionId}
+              sections={sections}
+              faculty={faculty}
+              subjects={subjects}
+              rooms={rooms}
+              periodTemplate={periodTemplate}
+              onRefresh={() => loadAll()}
+            />
+            <PublishModule
+              versions={versions}
+              selectedVersionId={selectedVersionId}
+              sections={sections}
+              onRefresh={() => loadAll()}
+            />
+          </div>
         )}
       </main>
     </div>

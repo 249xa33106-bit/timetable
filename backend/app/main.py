@@ -1,7 +1,7 @@
 import threading
 from datetime import datetime
 from typing import Dict, List, Any, Optional
-from fastapi import FastAPI, Depends, HTTPException, Response
+from fastapi import FastAPI, Depends, HTTPException, Response, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -20,6 +20,7 @@ from .engine.solver import solve_timetable
 from .engine.validator import validate_schedule
 from .exports.pdf_export import generate_section_pdf, generate_faculty_pdf
 from .exports.excel_export import generate_college_workbook, generate_import_template
+from .imports.excel_importer import parse_institutional_workbook
 
 Base.metadata.create_all(bind=engine)
 
@@ -756,3 +757,102 @@ def download_import_template(entity: str):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={entity}_template.xlsx"},
     )
+
+
+@app.post("/api/sessions/{session_id}/import/preview")
+async def preview_excel_import(session_id: int, file: UploadFile = File(...)):
+    content = await file.read()
+    return parse_institutional_workbook(content)
+
+
+@app.post("/api/sessions/{session_id}/import/confirm")
+def confirm_excel_import(session_id: int, payload: Dict[str, Any], db: Session = Depends(get_db)):
+    sess = db.query(AcademicSession).filter(AcademicSession.id == session_id).first()
+    if not sess:
+        raise HTTPException(status_code=404, detail="Session not found")
+    ay = db.query(AcademicYear).filter(AcademicYear.id == sess.academic_year_id).first()
+    inst_id = ay.institution_id
+
+    # Upsert Branches & Sections
+    sec_by_name = {s.name: s for s in db.query(Section).filter(Section.academic_session_id == session_id).all()}
+    br_by_code = {b.code: b for b in db.query(Branch).all()}
+    default_dept = db.query(Department).filter(Department.institution_id == inst_id).first()
+
+    for s_data in payload.get("sections", []):
+        if s_data["name"] not in sec_by_name:
+            bcode = s_data.get("branch_code", "CSM")
+            if bcode not in br_by_code and default_dept:
+                nb = Branch(department_id=default_dept.id, code=bcode, name=bcode, regulation=sess.regulation)
+                db.add(nb)
+                db.flush()
+                br_by_code[bcode] = nb
+            br = br_by_code.get(bcode) or list(br_by_code.values())[0]
+            ns = Section(
+                academic_session_id=session_id,
+                branch_id=br.id,
+                year_of_study=s_data.get("year_of_study", 3),
+                semester_number=s_data.get("semester_number", 6),
+                name=s_data["name"],
+                student_strength=60,
+            )
+            db.add(ns)
+            db.flush()
+            sec_by_name[ns.name] = ns
+
+    # Upsert Subjects
+    subj_by_code = {s.code: s for s in db.query(Subject).filter(Subject.institution_id == inst_id).all()}
+    for sub_data in payload.get("subjects", []):
+        if sub_data["code"] not in subj_by_code:
+            nsub = Subject(
+                institution_id=inst_id,
+                code=sub_data["code"],
+                name=sub_data["name"],
+                abbreviation=sub_data["abbreviation"],
+                category=sub_data.get("category", "theory"),
+                default_weekly_periods=sub_data.get("default_weekly_periods", 3),
+                practical_duration=sub_data.get("practical_duration", 1),
+                prevent_daily_repeat=sub_data.get("category", "theory") != "practical",
+            )
+            db.add(nsub)
+            db.flush()
+            subj_by_code[nsub.code] = nsub
+
+    # Upsert Faculty
+    fac_by_code = {f.employee_id: f for f in db.query(Faculty).filter(Faculty.institution_id == inst_id).all()}
+    for f_data in payload.get("faculty", []):
+        if f_data["employee_id"] not in fac_by_code:
+            nf = Faculty(
+                institution_id=inst_id,
+                employee_id=f_data["employee_id"],
+                name=f_data["name"],
+                initials=f_data["initials"],
+                department_id=default_dept.id if default_dept else None,
+            )
+            db.add(nf)
+            db.flush()
+            fac_by_code[nf.employee_id] = nf
+
+    # Upsert Requirements
+    for r_data in payload.get("requirements", []):
+        sec = sec_by_name.get(r_data["section_name"])
+        sub = subj_by_code.get(r_data["subject_code"])
+        if not sec or not sub:
+            continue
+        fac_ids = [fac_by_code[r_data["faculty_code"]].id] if r_data.get("faculty_code") in fac_by_code else []
+        existing = db.query(SectionSubjectRequirement).filter(
+            SectionSubjectRequirement.academic_session_id == session_id,
+            SectionSubjectRequirement.section_id == sec.id,
+            SectionSubjectRequirement.subject_id == sub.id,
+        ).first()
+        if not existing:
+            db.add(SectionSubjectRequirement(
+                academic_session_id=session_id,
+                section_id=sec.id,
+                subject_id=sub.id,
+                required_weekly_periods=r_data["hours"],
+                assigned_faculty_ids=fac_ids,
+                is_practical_block=r_data.get("breakup_1", 1) >= 2,
+                block_duration=r_data.get("breakup_1", 1),
+            ))
+    db.commit()
+    return {"imported": True, "sections": len(sec_by_name), "subjects": len(subj_by_code), "faculty": len(fac_by_code)}

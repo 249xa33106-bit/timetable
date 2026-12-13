@@ -43,11 +43,11 @@ export const OverviewModule: React.FC<Props> = ({
         </div>
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => onNavigate("Scheduling")}
+            onClick={() => onNavigate("Generate")}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F37421] text-white text-sm font-semibold hover:bg-[#d96317] transition-colors cursor-pointer"
           >
             <Play className="w-4 h-4" />
-            Generate Timetable
+            Generate All Timetables
           </button>
           <button
             onClick={() => onNavigate("Timetables")}
