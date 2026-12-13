@@ -1,8 +1,11 @@
+import os
 import threading
 from datetime import datetime
 from typing import Dict, List, Any, Optional
 from fastapi import FastAPI, Depends, HTTPException, Response, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -860,3 +863,13 @@ def confirm_excel_import(session_id: int, payload: Dict[str, Any], db: Session =
             ))
     db.commit()
     return {"imported": True, "sections": len(sec_by_name), "subjects": len(subj_by_code), "faculty": len(fac_by_code)}
+
+
+if os.path.isdir("static"):
+    app.mount("/assets", StaticFiles(directory="static/assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        return FileResponse("static/index.html")
