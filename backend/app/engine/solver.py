@@ -149,17 +149,17 @@ def solve_timetable(
                     # Check if any slot in [p, p+dur) is already fixed-occupied
                     conflict = False
                     for off in range(dur):
-                        if any(v == 1 for v in sec_occ.get((sid, d, p + off), [])):
+                        if any(isinstance(v, int) and v == 1 for v in sec_occ.get((sid, d, p + off), [])):
                             conflict = True
                         for fid in fac_ids:
-                            if any(v == 1 for v in fac_occ.get((fid, d, p + off), [])):
+                            if any(isinstance(v, int) and v == 1 for v in fac_occ.get((fid, d, p + off), [])):
                                 conflict = True
                             # Faculty unavailable slots
                             fobj = faculty.get(fid, {})
                             if any(u["day"] == working_days[d] and u["period_code"] == teaching_periods[p + off]["code"]
                                    for u in fobj.get("unavailable_slots", [])):
                                 conflict = True
-                        if room_id and any(v == 1 for v in room_occ.get((room_id, d, p + off), [])):
+                        if room_id and any(isinstance(v, int) and v == 1 for v in room_occ.get((room_id, d, p + off), [])):
                             conflict = True
                     if conflict:
                         continue
@@ -188,11 +188,11 @@ def solve_timetable(
                 day_vars = []
                 for p in range(P):
                     # Check fixed conflicts
-                    if any(v == 1 for v in sec_occ.get((sid, d, p), [])):
+                    if any(isinstance(v, int) and v == 1 for v in sec_occ.get((sid, d, p), [])):
                         continue
                     fac_conflict = False
                     for fid in fac_ids:
-                        if any(v == 1 for v in fac_occ.get((fid, d, p), [])):
+                        if any(isinstance(v, int) and v == 1 for v in fac_occ.get((fid, d, p), [])):
                             fac_conflict = True
                         fobj = faculty.get(fid, {})
                         if any(u["day"] == working_days[d] and u["period_code"] == teaching_periods[p]["code"]
@@ -200,7 +200,7 @@ def solve_timetable(
                             fac_conflict = True
                     if fac_conflict:
                         continue
-                    if room_id and any(v == 1 for v in room_occ.get((room_id, d, p), [])):
+                    if room_id and any(isinstance(v, int) and v == 1 for v in room_occ.get((room_id, d, p), [])):
                         continue
 
                     mv = model.NewBoolVar(f"mand_{req_id}_{d}_{p}")
