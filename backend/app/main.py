@@ -778,6 +778,12 @@ def confirm_excel_import(session_id: int, payload: Dict[str, Any], db: Session =
 
     if payload.get("replace_existing", True):
         db.query(SectionSubjectRequirement).filter(SectionSubjectRequirement.academic_session_id == session_id).delete()
+        imported_sec_names = {s["name"] for s in payload.get("sections", [])}
+        if imported_sec_names:
+            db.query(Section).filter(
+                Section.academic_session_id == session_id,
+                ~Section.name.in_(imported_sec_names),
+            ).delete(synchronize_session=False)
         db.flush()
 
     # Upsert Branches & Sections
