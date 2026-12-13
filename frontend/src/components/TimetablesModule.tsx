@@ -15,6 +15,14 @@ interface Props {
   onRefresh: () => void;
 }
 
+const to12h = (t: string) => {
+  const [hStr, mStr] = t.split(":");
+  const h = Number(hStr);
+  if (Number.isNaN(h)) return t;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, "0")}:${mStr}`;
+};
+
 const CATEGORY_COLORS: Record<string, string> = {
   theory: "bg-[#B4D8CE]/45 border-[#B4D8CE] text-[#252D32]",
   practical: "bg-[#8EA7C3]/35 border-[#8EA7C3] text-[#252D32]",
@@ -235,7 +243,7 @@ export const TimetablesModule: React.FC<Props> = ({
               {teachingPeriods.map((p: any) => (
                 <th key={p.code} className="py-2 px-2 text-center tabular-nums">
                   <div className="font-bold text-[#252D32]">{p.code}</div>
-                  <div className="text-[10px] font-normal">{p.start_time}–{p.end_time}</div>
+                  <div className="text-[10px] font-normal">{to12h(p.start_time)}–{to12h(p.end_time)}</div>
                 </th>
               ))}
             </tr>

@@ -7,6 +7,16 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 
+def _to_12h(t: str) -> str:
+    try:
+        h_str, m_str = t.split(":")
+        h = int(h_str)
+        h12 = 12 if h % 12 == 0 else h % 12
+        return f"{h12:02d}:{m_str}"
+    except Exception:
+        return t
+
+
 def generate_section_pdf(
     institution_name: str,
     department_name: str,
@@ -53,7 +63,7 @@ def generate_section_pdf(
 
     # Build grid columns: Day + teaching periods + Lunch Break (exclude Tea Break column, show as note)
     cols = [p for p in sorted(all_periods, key=lambda x: x["order_index"]) if "TEA" not in p["code"].upper()]
-    header = ["Day / Time"] + [f"{p['code']}\n{p['start_time']}-{p['end_time']}" if not p.get("is_break") else "LUNCH\nBREAK" for p in cols]
+    header = ["Day / Time"] + [f"{p['code']}\n{_to_12h(p['start_time'])}-{_to_12h(p['end_time'])}" if not p.get("is_break") else "LUNCH\nBREAK" for p in cols]
 
     # Map (day, period_code) -> event
     ev_map = {}
@@ -183,7 +193,7 @@ def generate_faculty_pdf(
     elements.append(subj_table)
 
     cols = [p for p in sorted(all_periods, key=lambda x: x["order_index"]) if "TEA" not in p["code"].upper()]
-    header = ["Day / Time"] + [f"{p['code']}\n{p['start_time']}-{p['end_time']}" if not p.get("is_break") else "LUNCH" for p in cols]
+    header = ["Day / Time"] + [f"{p['code']}\n{_to_12h(p['start_time'])}-{_to_12h(p['end_time'])}" if not p.get("is_break") else "LUNCH" for p in cols]
 
     ev_map = {(ev["day"], ev["period_code"]): ev for ev in events}
     table_data = [header]
