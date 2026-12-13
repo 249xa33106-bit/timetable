@@ -67,11 +67,11 @@ export const WorkspaceView: React.FC<Props> = ({
       }
       setStage("2/4 Running OR-Tools CP-SAT global solver...");
       const job = await api.startGeneration(activeSessionId, {
-        time_limit_seconds: 30,
+        time_limit_seconds: 60,
         random_seed: 42,
         label: "CHRONORA Schedule",
       });
-      for (let i = 0; i < 45; i++) {
+      for (let i = 0; i < 80; i++) {
         await new Promise((r) => setTimeout(r, 800));
         const j = await api.getJob(job.id);
         if (j.status === "completed" && j.timetable_version_id) {

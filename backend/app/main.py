@@ -400,7 +400,7 @@ def check_feasibility(session_id: int, db: Session = Depends(get_db)):
 
 
 class GenerateRequest(BaseModel):
-    time_limit_seconds: float = 30.0
+    time_limit_seconds: float = 60.0
     random_seed: int = 42
     label: str = "Generated Schedule"
 
