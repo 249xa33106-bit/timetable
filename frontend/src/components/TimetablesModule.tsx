@@ -241,10 +241,16 @@ export const TimetablesModule: React.FC<Props> = ({
             </tr>
           </thead>
           <tbody>
-            {days.map((day) => (
+            {days.map((day) => {
+              let skipCols = 0;
+              return (
               <tr key={day} className="border-b border-[#DDD9CC]/60">
                 <td className="py-3 px-3 font-bold text-[#252D32]">{day}</td>
                 {teachingPeriods.map((p: any) => {
+                  if (skipCols > 0) {
+                    skipCols -= 1;
+                    return null;
+                  }
                   const ev = filteredEvents.find((e) => e.day === day && e.period_code === p.code);
                   if (!ev) {
                     return (
@@ -256,6 +262,9 @@ export const TimetablesModule: React.FC<Props> = ({
                         <span className="text-[#626C73]/30">—</span>
                       </td>
                     );
+                  }
+                  if (ev.span_periods > 1) {
+                    skipCols = ev.span_periods - 1;
                   }
                   const sub = subjects.find((s) => s.id === ev.subject_id);
                   const facs = ev.faculty_ids.map((fid) => faculty.find((f) => f.id === fid)?.initials).filter(Boolean).join("/");
@@ -269,6 +278,7 @@ export const TimetablesModule: React.FC<Props> = ({
                   return (
                     <td
                       key={p.code}
+                      colSpan={ev.span_periods || 1}
                       onClick={() => handleCellClick(day, p.code, ev)}
                       className={`p-1.5 border border-[#DDD9CC]/50 cursor-pointer transition-all ${
                         movingEvent?.id === ev.id ? "ring-2 ring-[#F37421]" : ""
@@ -296,7 +306,8 @@ export const TimetablesModule: React.FC<Props> = ({
                   );
                 })}
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
