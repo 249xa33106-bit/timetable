@@ -254,7 +254,7 @@ def solve_timetable(
             model.Add(sum(mand_vars.values()) == wp)
             # Prevent same subject from being at the exact same period on all days
             if wp >= 2:
-                max_same_slot = min(2, wp - 1) if wp >= 3 else 1
+                max_same_slot = wp - 1
                 for p in range(P):
                     slot_vars = [mand_vars[(d, p)] for d in range(D) if (d, p) in mand_vars]
                     if len(slot_vars) > max_same_slot:
