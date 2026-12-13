@@ -773,6 +773,10 @@ def confirm_excel_import(session_id: int, payload: Dict[str, Any], db: Session =
     ay = db.query(AcademicYear).filter(AcademicYear.id == sess.academic_year_id).first()
     inst_id = ay.institution_id
 
+    if payload.get("replace_existing", True):
+        db.query(SectionSubjectRequirement).filter(SectionSubjectRequirement.academic_session_id == session_id).delete()
+        db.flush()
+
     # Upsert Branches & Sections
     sec_by_name = {s.name: s for s in db.query(Section).filter(Section.academic_session_id == session_id).all()}
     br_by_code = {b.code: b for b in db.query(Branch).all()}
