@@ -308,7 +308,7 @@ def solve_timetable(
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_seconds
     solver.parameters.random_seed = random_seed
-    solver.parameters.num_search_workers = 4
+    solver.parameters.num_search_workers = 1
 
     status = solver.Solve(model)
     elapsed = round(time.time() - start_time, 3)
