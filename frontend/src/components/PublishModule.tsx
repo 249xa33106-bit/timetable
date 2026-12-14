@@ -58,6 +58,18 @@ export const PublishModule: React.FC<Props> = ({ versions, selectedVersionId, se
               >
                 <FileSpreadsheet className="w-4 h-4" /> Export College Excel
               </a>
+              <a
+                href={`/api/versions/${current.id}/export/all-sections-zip`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#F37421] text-white text-xs font-semibold"
+              >
+                <FileText className="w-4 h-4" /> All Section PDFs (ZIP)
+              </a>
+              <a
+                href={`/api/versions/${current.id}/export/all-faculty-zip`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#FFEEB4] text-[#252D32] border border-[#DDD9CC] text-xs font-semibold"
+              >
+                <FileText className="w-4 h-4" /> All Faculty PDFs (ZIP)
+              </a>
             </div>
           )}
         </div>

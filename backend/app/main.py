@@ -1,4 +1,6 @@
 import os
+import io
+import zipfile
 import threading
 from datetime import datetime
 from typing import Dict, List, Any, Optional
@@ -749,6 +751,83 @@ def export_excel(version_id: int, db: Session = Depends(get_db)):
         content=xlsx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename=CHRONORA_Timetable_v{tv.version_number}.xlsx"},
+    )
+
+
+@app.get("/api/versions/{version_id}/export/all-sections-zip")
+def export_all_sections_zip(version_id: int, db: Session = Depends(get_db)):
+    tv = db.query(TimetableVersion).filter(TimetableVersion.id == version_id).first()
+    if not tv:
+        raise HTTPException(status_code=404, detail="Version not found")
+    ctx = _load_session_context(db, tv.academic_session_id)
+    all_evs = [_model_to_dict(e) for e in db.query(ScheduledEvent).filter(ScheduledEvent.timetable_version_id == version_id).all()]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for sec in ctx["sections"]:
+            branch = db.query(Branch).filter(Branch.id == sec["branch_id"]).first()
+            dept = db.query(Department).filter(Department.id == branch.department_id).first() if branch else None
+            room = ctx["rooms"].get(sec.get("lecture_hall_id"), {})
+            evs = [e for e in all_evs if sec["id"] in (e.get("section_ids") or [])]
+            pdf_bytes = generate_section_pdf(
+                institution_name=ctx["institution"].name,
+                department_name=dept.name if dept else "Engineering",
+                academic_year=ctx["academic_year"].label,
+                semester_type=ctx["session"].semester_type,
+                effective_date=ctx["session"].effective_date,
+                section_name=sec["name"],
+                branch_name=branch.name if branch else "",
+                lecture_hall=room.get("code", "TBD"),
+                revision_number=tv.version_number,
+                working_days=ctx["period_template"].working_days,
+                all_periods=ctx["period_template"].periods,
+                events=evs,
+                subjects=ctx["subjects"],
+                faculty=ctx["faculty"],
+            )
+            zf.writestr(f"{sec['name']}_timetable.pdf", pdf_bytes)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename=CHRONORA_All_Sections_v{tv.version_number}.zip"},
+    )
+
+
+@app.get("/api/versions/{version_id}/export/all-faculty-zip")
+def export_all_faculty_zip(version_id: int, db: Session = Depends(get_db)):
+    tv = db.query(TimetableVersion).filter(TimetableVersion.id == version_id).first()
+    if not tv:
+        raise HTTPException(status_code=404, detail="Version not found")
+    ctx = _load_session_context(db, tv.academic_session_id)
+    all_evs = [_model_to_dict(e) for e in db.query(ScheduledEvent).filter(ScheduledEvent.timetable_version_id == version_id).all()]
+    sec_map = {s["id"]: s for s in ctx["sections"]}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for fid, fac in ctx["faculty"].items():
+            evs = [e for e in all_evs if fid in (e.get("faculty_ids") or [])]
+            total_wl = sum(e.get("span_periods", 1) for e in evs)
+            alloc_pairs = set()
+            for e in evs:
+                sub = ctx["subjects"].get(e.get("subject_id"), {})
+                abbr = sub.get("abbreviation") or e.get("notes") or e.get("category", "").upper()
+                for sid in e.get("section_ids", []):
+                    if sid in sec_map:
+                        alloc_pairs.add(f"{abbr}-{sec_map[sid]['semester_number']}{sec_map[sid]['name']}")
+            pdf_bytes = generate_faculty_pdf(
+                institution_name=ctx["institution"].name,
+                faculty_member=fac,
+                workload_label=f"WL: {total_wl} hrs/wk",
+                subject_allocations_line=", ".join(sorted(alloc_pairs)) or "None",
+                working_days=ctx["period_template"].working_days,
+                all_periods=ctx["period_template"].periods,
+                events=evs,
+                sections=sec_map,
+                subjects=ctx["subjects"],
+            )
+            zf.writestr(f"{fac['initials']}_{fac['employee_id']}_timetable.pdf", pdf_bytes)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename=CHRONORA_All_Faculty_v{tv.version_number}.zip"},
     )
 
 
