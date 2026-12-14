@@ -185,7 +185,19 @@ export function App() {
         )}
 
         {activeTab === "Academic Data" && (
-          <AcademicDataView sections={sections} subjects={subjects} faculty={faculty} rooms={rooms} />
+          <AcademicDataView
+            activeSessionId={activeSessionId}
+            sections={sections}
+            subjects={subjects}
+            faculty={faculty}
+            rooms={rooms}
+            onGenerated={(vid) => {
+              setSelectedVersionId(vid);
+              loadAll();
+              setActiveTab("Timetables");
+            }}
+            onRefresh={() => loadAll()}
+          />
         )}
 
         {activeTab === "Rules" && (
