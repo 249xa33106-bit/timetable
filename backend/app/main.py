@@ -969,4 +969,7 @@ if os.path.isdir("static"):
     def serve_spa(full_path: str):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not Found")
+        file_path = os.path.join("static", full_path)
+        if full_path and os.path.isfile(file_path):
+            return FileResponse(file_path)
         return FileResponse("static/index.html")
