@@ -1,17 +1,26 @@
 import React, { useEffect, useState } from "react";
-import { Moon, Sun, CalendarClock } from "lucide-react";
+import { Moon, Sun, LogOut } from "lucide-react";
 import { api } from "./api";
 import { AcademicYear, Section, Faculty, Subject, Room, TimetableVersion } from "./types";
 import { WorkspaceView } from "./components/WorkspaceView";
 import { AcademicDataView } from "./components/AcademicDataView";
 import { RulesView } from "./components/RulesView";
 import { TimetablesView } from "./components/TimetablesView";
+import { LoginView } from "./components/LoginView";
 
 const NAV_TABS = ["Workspace", "Academic Data", "Rules", "Timetables"] as const;
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>("Workspace");
   const [darkMode, setDarkMode] = useState(false);
+  const [user, setUser] = useState<{ name: string; role: string } | null>(() => {
+    try {
+      const saved = localStorage.getItem("chronora_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [institution, setInstitution] = useState<any>(null);
   const [periodTemplate, setPeriodTemplate] = useState<any>(null);
@@ -87,6 +96,17 @@ export function App() {
     loadAll(sid);
   };
 
+  if (!user) {
+    return (
+      <LoginView
+        onLogin={(u) => {
+          localStorage.setItem("chronora_user", JSON.stringify(u));
+          setUser(u);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
@@ -135,6 +155,16 @@ export function App() {
               className="p-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => {
+                localStorage.removeItem("chronora_user");
+                setUser(null);
+              }}
+              title={`Sign Out (${user.role})`}
+              className="p-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[#B83D3D] cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
