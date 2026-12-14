@@ -92,9 +92,7 @@ export function App() {
       <header className="sticky top-0 z-30 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-md bg-[var(--brand-yellow)] border border-[var(--border-subtle)] flex items-center justify-center">
-              <CalendarClock className="w-4 h-4 text-[var(--brand-orange)]" />
-            </div>
+            <img src="/gprec-logo.png" alt="GPREC" className="w-8 h-8 object-contain rounded" />
             <span className="font-heading font-extrabold text-base tracking-tight text-[var(--text-primary)]">
               CHRONORA
             </span>
